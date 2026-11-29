@@ -180,6 +180,105 @@ def check_wifi_sharing():
     except Exception:
         return False
 
+def is_redacted_wifi_value(value):
+    """True when Apple (or a prior fallback) returned a redacted placeholder."""
+    if value is None or value is False:
+        return True
+    text = str(value).strip()
+    if not text:
+        return True
+    return text.lower() in ('<redacted>', 'redacted')
+
+
+def valid_wifi_ssid(value):
+    """Return a usable SSID string, or False when missing/redacted."""
+    if is_redacted_wifi_value(value):
+        return False
+    return str(value).strip()
+
+
+def get_ssid_bssid_from_ipconfig():
+    """
+    Read SSID/BSSID via ipconfig getsummary on the Wi-Fi interface.
+    Works when wdutil/system_profiler redact (macOS 15.7+ / 26+ / 27+).
+    """
+    iface = get_wifi_interface()
+    if not iface:
+        return False, False
+
+    try:
+        subprocess.run(['/usr/sbin/ipconfig', 'setverbose', '1'], check=False)
+        proc = subprocess.Popen(
+            ['/usr/sbin/ipconfig', 'getsummary', iface],
+            shell=False,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        (output, _) = proc.communicate()
+        subprocess.run(['/usr/sbin/ipconfig', 'setverbose', '0'], check=False)
+
+        text = output.decode("utf-8", errors="ignore")
+        ssid = False
+        bssid = False
+        for line in text.splitlines():
+            stripped = line.strip()
+            if stripped.startswith('SSID :'):
+                candidate = valid_wifi_ssid(stripped.split(':', 1)[1])
+                if candidate:
+                    ssid = candidate
+            elif stripped.startswith('BSSID :'):
+                candidate = stripped.split(':', 1)[1].strip()
+                if candidate and not is_redacted_wifi_value(candidate) and candidate.lower() != 'none':
+                    bssid = format_mac_address(candidate)
+        return ssid, bssid
+    except Exception:
+        try:
+            subprocess.run(['/usr/sbin/ipconfig', 'setverbose', '0'], check=False)
+        except Exception:
+            pass
+        return False, False
+
+
+def get_ssid_from_system_profiler():
+    """SSID via system_profiler; reject Apple <redacted> placeholders."""
+    try:
+        cmd = ['/usr/sbin/system_profiler', 'SPAirPortDataType', '-xml', '-timeout', '8.4']
+        proc = subprocess.Popen(cmd, shell=False, bufsize=-1,
+                                stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        (output, unused_error) = proc.communicate()
+        plist = plistlib.loads(output)
+        sp_dict = plist[0]
+        obj = sp_dict['_items'][0]['spairport_airport_interfaces'][0]
+        if 'spairport_current_network_information' in obj and "_name" in obj['spairport_current_network_information']:
+            return valid_wifi_ssid(obj['spairport_current_network_information']["_name"])
+    except Exception:
+        pass
+    return False
+
+
+def get_ssid_from_known_networks():
+    """Last-resort SSID from the most recently associated known network."""
+    try:
+        plist = FoundationPlist.readPlist("/Library/Preferences/com.apple.wifi.known-networks.plist")
+        ssid = ""
+        date = ""
+
+        for wifi in plist:
+            if "BSSList" in plist[wifi]:
+                for bss in plist[wifi]['BSSList']:
+                    if 'BSSID' in bss and date == "":
+                        ssid = wifi.replace('wifi.network.ssid.', "")
+                        if 'LastAssociatedAt' in bss:
+                            date = bss['LastAssociatedAt']
+                    elif 'BSSID' in bss and 'LastAssociatedAt' in bss and bss['LastAssociatedAt'] > date:
+                        ssid = wifi.replace('wifi.network.ssid.', "")
+                        date = bss['LastAssociatedAt']
+        return valid_wifi_ssid(ssid)
+    except Exception:
+        return False
+
+
 def get_wifi_ssid():
 
     # If less than macOS 15 (Darwin 24), use networksetup to get ssid
@@ -190,79 +289,37 @@ def get_wifi_ssid():
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         (output, unused_error) = proc.communicate()
 
-        if (output is not None):
-            return output.decode("utf-8", errors="ignore").replace('Current Wi-Fi Network: ', '').replace("\n", "")
-        else:
-            return False
+        if output is not None:
+            return valid_wifi_ssid(
+                output.decode("utf-8", errors="ignore")
+                .replace('Current Wi-Fi Network: ', '')
+                .replace("\n", "")
+            )
+        return False
 
-    elif getFullDarwinVersion() < 2460:
-        # Apple changed this (again) with macOS 15
-        # need to use super dark magic now to get the ssid
-        # This method works from 15.0 to 15.6.1
+    # macOS 15+: wdutil/system_profiler often return <redacted>. Prefer
+    # ipconfig getsummary on the real Wi-Fi iface (not hardcoded en0), then
+    # fall through — never store Apple's redaction placeholder.
+    # https://snelson.us/2024/09/determining-a-macs-ssid-like-an-animal/
+    ssid, _bssid = get_ssid_bssid_from_ipconfig()
+    if ssid:
+        return ssid
 
-        # https://snelson.us/2024/09/determining-a-macs-ssid-like-an-animal/
-        cmd = ['/usr/sbin/system_profiler', 'SPAirPortDataType', '-xml', '-timeout', '8.4']
-        proc = subprocess.Popen(cmd, shell=False, bufsize=-1,
-                                stdin=subprocess.PIPE,
-                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        (output, unused_error) = proc.communicate()
+    ssid = get_ssid_from_system_profiler()
+    if ssid:
+        return ssid
 
-        try:
-            try:
-                plist = plistlib.readPlistFromString(output)
-            except AttributeError as e:
-                plist = plistlib.loads(output)
-
-            # system_profiler xml is an array
-            sp_dict = plist[0]
-            obj = sp_dict['_items'][0]['spairport_airport_interfaces'][0]
-
-            if 'spairport_current_network_information' in obj and "_name" in obj['spairport_current_network_information']:
-                return obj['spairport_current_network_information']["_name"]
-        except Exception:
-            return False
-
-    # For macOS 15.7 and macOS 26 (Darwin 25+ / 26+)
-    else:
-        # ✅ September 2025 fix (snelson.us)
-        # Use ipconfig getsummary to retrieve SSID safely (works when wdutil redacts)
-        try:
-            subprocess.run(['/usr/sbin/ipconfig', 'setverbose', '1'], check=False)
-
-            cmd = """/usr/sbin/ipconfig getsummary en0 | awk -F ' SSID : ' '/ SSID : / {print $2}'"""
-            proc = subprocess.Popen(cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            (output, _) = proc.communicate()
-            ssid = output.decode("utf-8", errors="ignore").strip()
-
-            subprocess.run(['/usr/sbin/ipconfig', 'setverbose', '0'], check=False)
-
-            if ssid:
-                return ssid
-            else:
-                return False
-
-        except Exception:
-            # Fallback: use known-networks plist as a last resort
-            try:
-                plist = FoundationPlist.readPlist("/Library/Preferences/com.apple.wifi.known-networks.plist")
-                ssid = ""
-                date = ""
-
-                for wifi in plist:
-                    if "BSSList" in plist[wifi]:
-                        for bss in plist[wifi]['BSSList']:
-                            if 'BSSID' in bss and date == "":
-                                ssid = wifi.replace('wifi.network.ssid.', "")
-                                if 'LastAssociatedAt' in bss:
-                                    date = bss['LastAssociatedAt']
-                            elif 'BSSID' in bss and 'LastAssociatedAt' in bss and bss['LastAssociatedAt'] > date:
-                                ssid = wifi.replace('wifi.network.ssid.', "")
-                                date = bss['LastAssociatedAt']
-                return ssid if ssid else False
-            except Exception:
-                return False
+    return get_ssid_from_known_networks()
 
 def get_wifi_bssid(ssid):
+
+    # Prefer ipconfig (works when wdutil redacts BSSID)
+    _ssid, bssid = get_ssid_bssid_from_ipconfig()
+    if bssid:
+        return bssid
+
+    if is_redacted_wifi_value(ssid):
+        return ""
 
     try:
         plist = FoundationPlist.readPlist("/Library/Preferences/com.apple.wifi.known-networks.plist")
@@ -284,6 +341,8 @@ def get_wifi_bssid(ssid):
                     bssid = bss['BSSID']
                     date = bss['LastAssociatedAt']
 
+        if is_redacted_wifi_value(bssid):
+            return ""
         return bssid
 
     except Exception:
@@ -582,8 +641,7 @@ def string_to_time(date_time):
         return ""
     else:
         try:
-            return str(int(time.mktime(time.strptime(str(date_time), '%Y-%m-%d %H:%M:%S %z'))))
-            # return str(int(time.mktime(time.strptime(str(date_time).replace(" +0000", ""), '%Y-%m-%d %H:%M:%S'))))
+            return str(int(time.mktime(time.strptime(str(date_time).replace(" +0000", ""), '%Y-%m-%d %H:%M:%S'))))
         except Exception:
             try:
                 return str(int(time.mktime(time.strptime(str(date_time).replace(" +0000", ""), '%Y-%m-%dT%H:%M:%SZ'))))
@@ -615,7 +673,7 @@ def getFullDarwinVersion():
     """Returns the Darwin version."""
     # Catalina -> 10.15.7 -> 19.6.0 -> 1960
     darwin_version_tuple = platform.release().replace(".","")
-    return int(darwin_version_tuple) 
+    return int(darwin_version_tuple)
 
 def format_mac_address(mac_address):
     mac_format = "{:0>2}:{:0>2}:{:0>2}:{:0>2}:{:0>2}:{:0>2}"
@@ -650,15 +708,31 @@ def main():
         result = merge_two_dicts(get_wifi_info(), known_networks)
 
         # Starting with macOS 14.5 some of these values are no longer
-        # returned with wdutil so we need to get them by other means
-        if 'ssid' not in result:
-            result['ssid'] = get_wifi_ssid()
-        if 'bssid' not in result and 'ssid' in result:
-            result['bssid'] = get_wifi_bssid(result['ssid'])
+        # returned with wdutil so we need to get them by other means.
+        # Also replace Apple's <redacted> placeholders with a real SSID/BSSID.
+        if is_redacted_wifi_value(result.get('ssid')):
+            ssid = get_wifi_ssid()
+            if ssid:
+                result['ssid'] = ssid
+            elif 'ssid' in result:
+                # Do not persist the redaction placeholder
+                result['ssid'] = ''
+        if is_redacted_wifi_value(result.get('bssid')):
+            bssid = get_wifi_bssid(result.get('ssid'))
+            if bssid and bssid != "":
+                result['bssid'] = bssid
+            elif 'bssid' in result:
+                result['bssid'] = ''
 
     # If greater than macOS 15 (Darwin 24), get private MAC address data
-    if getDarwinVersion() > 23 and 'ssid' in result:
-        result.update(get_private_mac_info(result['ssid']))
+    if getDarwinVersion() > 23 and not is_redacted_wifi_value(result.get('ssid')):
+        private_mac_info = get_private_mac_info(result['ssid'])
+        if private_mac_info:
+            result.update(private_mac_info)
+    
+    # Ensure known_networks is included if it was collected (not empty dict)
+    if known_networks and isinstance(known_networks, dict) and 'known_networks' in known_networks:
+        result['known_networks'] = known_networks['known_networks']
 
     # Write wifi results to cache
     cachedir = '%s/cache' % os.path.dirname(os.path.realpath(__file__))
