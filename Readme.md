@@ -57,3 +57,5 @@ Table Schema
 * country_code (string) Current contry code of the WiFi
 * private_mac_address (string) Private MAC address (macOS 15+ only)
 * private_mac_mode_user (string) Private MAC address setting (macOS 15+ only)
+
+![WiFi icon](./wifi.png)

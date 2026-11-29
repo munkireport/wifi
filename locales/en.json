@@ -1,6 +1,7 @@
 {
     "op_mode": "Access Point Mode",
     "bssid": "BSSID",
+    "bssid_alias": "Access Point",
     "channel": "Channel",
     "extrssi": "External RSSI",
     "lasttxrate": "Last Transmit Rate",
@@ -45,7 +46,6 @@
     "no_wifi": "No Wi-Fi",
     "no_wifi_client_tab": "No Wi-Fi hardware installed",
     "init": "Not Connected",
-    "sharing": "Sharing",
     "unknown": "Unknown",
     "known_networks": "Known Networks",
     "bssid_list": "BSSID List",
@@ -54,6 +54,7 @@
     "captive_bypass": "Captive Bypass",
     "disabled": "Disabled",
     "last_connected": "Last Connected",
+    "last_seen": "Last Seen",
     "network_was_captive": "Was Captive",
     "passpoint": "Passpoint",
     "personal_hotspot": "Personal Hotspot",
@@ -79,6 +80,12 @@
     "private_mac_mode_user": "Private MAC User Setting",
     "private_mac_mode_user_updated": "Private MAC User Setting Updated",
     "private_mac_eval_at": "Private MAC Evaluated",
+    "ap_aliases": "Access Points",
+    "no_ap_aliases": "No Access Points",
+    "band": "WiFi Band",
+    "band_24ghz": "2.4GHz",
+    "band_5ghz": "5GHz",
+    "band_6ghz": "6GHz",
     "snr_widget": {
         "title": "WiFi Signal Quality",
         "tooltip": "Distribution of WiFi signal quality based on SNR",
@@ -87,5 +94,20 @@
         "good": "Good",
         "excellent": "Excellent",
         "no_wifi": "No WiFi"
+    },
+    "phy_mode_widget": {
+        "title": "WiFi PHY Mode",
+        "tooltip": "Green: Wi-Fi 6. Blue: Wi-Fi 5. Yellow: older PHY modes."
+    },
+    "band_widget": {
+        "title": "WiFi Frequency Bands",
+        "tooltip": "Yellow: 2.4 GHz. Blue: 5 GHz. Green: 6 GHz."
+    },
+    "tooltips": {
+        "wifi_networks": "Wi-Fi SSID and client count.",
+        "wifi_security": "Wi-Fi security type and client count.",
+        "wifi_channels": "Wi-Fi channel and client count.",
+        "wifi_bssids": "Wi-Fi BSSID and client count.",
+        "wifi_state": "Client Wi-Fi radio state: connected, on but idle, sharing, off, or unknown."
     }
 }

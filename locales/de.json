@@ -1,6 +1,7 @@
 {
     "op_mode": "Access Point Modus",
     "bssid": "BSSID",
+    "bssid_alias": "Zugriffspunkt",
     "channel": "Kanal",
     "extrssi": "Externes RSSI",
     "lasttxrate": "Letzte Übertragungsrate",
@@ -45,7 +46,6 @@
     "no_wifi": "Kein Wi-Fi",
     "no_wifi_client_tab": "Keine Wi-Fi Hardware installiert",
     "init": "Nicht verbunden",
-    "sharing": "Sharing",
     "unknown": "Unbekannt",
     "known_networks": "Bekannte Netzwerke",
     "bssid_list": "BSSID Liste",
@@ -79,13 +79,35 @@
     "private_mac_mode_user": "Private MAC Benutzereinstellung",
     "private_mac_mode_user_updated": "Private MAC Benutzereinstellung aktualisiert",
     "private_mac_eval_at": "Private MAC ausgewertet",
+    "ap_aliases": "Zugriffspunkte",
+    "no_ap_aliases": "Keine Zugriffspunkte",
     "snr_widget": {
-        "title": "WiFi Signalqualität",
-        "tooltip": "Verteilung der WiFi-Signalqualität basierend auf SNR",
+        "title": "WLAN-Signalqualität",
+        "tooltip": "Verteilung der WLAN-Signalqualität basierend auf SNR",
         "poor": "Schlecht",
         "fair": "Ausreichend",
         "good": "Gut",
         "excellent": "Ausgezeichnet",
-        "no_wifi": "Kein WiFi"
-    }
+        "no_wifi": "Kein WLAN"
+    },
+    "phy_mode_widget": {
+        "title": "WLAN PHY-Modus",
+        "tooltip": "Grün: Wi-Fi 6. Blau: Wi-Fi 5. Gelb: ältere PHY-Modi."
+    },
+    "tooltips": {
+        "wifi_state": "WLAN-Status der Clients: verbunden, ein aber unverbunden, Sharing, aus oder unbekannt.",
+        "wifi_networks": "WLAN-SSID und Client-Anzahl.",
+        "wifi_security": "WLAN-Sicherheitstyp und Client-Anzahl.",
+        "wifi_channels": "WLAN-Kanal und Client-Anzahl.",
+        "wifi_bssids": "WLAN-BSSID und Client-Anzahl."
+    },
+    "band_widget": {
+        "title": "WLAN-Frequenzbänder",
+        "tooltip": "Gelb: 2,4 GHz. Blau: 5 GHz. Grün: 6 GHz."
+    },
+    "band": "WLAN-Band",
+    "band_24ghz": "2,4 GHz",
+    "band_5ghz": "5 GHz",
+    "band_6ghz": "6 GHz",
+    "last_seen": "Zuletzt gesehen"
 }

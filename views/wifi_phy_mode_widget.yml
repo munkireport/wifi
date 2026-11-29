@@ -1,0 +1,39 @@
+type: button
+widget_id: wifi-phy-mode-widget
+api_url: /module/wifi/get_phy_mode
+i18n_title: wifi.phy_mode
+i18n_tooltip: wifi.phy_mode_widget.tooltip
+icon: fa-wifi
+listing_link: /show/listing/wifi/wifi
+i18n_empty_result: no-data
+buttons:
+  - label: 802.11a
+    display_name: 802.11a
+    class: btn-warning
+    search_component: 802.11a
+    hide_when_zero: true
+  - label: 802.11b
+    display_name: 802.11b
+    class: btn-warning
+    search_component: 802.11b
+    hide_when_zero: true
+  - label: 802.11g
+    display_name: 802.11g
+    class: btn-warning
+    search_component: 802.11g
+    hide_when_zero: true
+  - label: 802.11n
+    display_name: WiFi 4 (802.11n)
+    class: btn-warning
+    search_component: 802.11n
+    hide_when_zero: true
+  - label: 802.11ac
+    display_name: WiFi 5 (802.11ac)
+    class: btn-info
+    search_component: 802.11ac
+    hide_when_zero: true
+  - label: 802.11ax
+    display_name: WiFi 6 (802.11ax)
+    class: btn-success
+    search_component: 802.11ax
+    hide_when_zero: true

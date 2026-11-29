@@ -20,3 +20,9 @@ widgets:
         view: wifi_state_widget
     wifi_snr:
         view: wifi_snr_widget
+    wifi_bssid_aliases:
+        view: wifi_bssid_aliases_widget
+    wifi_phy_mode:
+        view: wifi_phy_mode_widget
+    wifi_band:
+        view: wifi_band_widget

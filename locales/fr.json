@@ -1,6 +1,7 @@
 {
     "op_mode": "Mode du point d'accès",
     "bssid": "BSSID",
+    "bssid_alias": "Point d'accès",
     "channel": "Canal",
     "extrssi": "RSSI externe",
     "lasttxrate": "Dernier taux de transmission",
@@ -78,13 +79,35 @@
     "private_mac_mode_user": "Paramètre MAC Privée Utilisateur",
     "private_mac_mode_user_updated": "Paramètre MAC Privée Utilisateur Mis à Jour",
     "private_mac_eval_at": "MAC Privée Évaluée",
+    "ap_aliases": "Points d'accès",
+    "no_ap_aliases": "Pas de points d'accès",
     "snr_widget": {
         "title": "Qualité du Signal WiFi",
-        "tooltip": "Distribution de la qualité du signal WiFi basée sur SNR",
+        "tooltip": "Distribution de la qualité du signal WiFi basée sur le SNR",
         "poor": "Faible",
-        "fair": "Passable",
+        "fair": "Moyen",
         "good": "Bon",
         "excellent": "Excellent",
         "no_wifi": "Pas de WiFi"
-    }
+    },
+    "phy_mode_widget": {
+        "title": "Mode PHY Wi-Fi",
+        "tooltip": "Vert : Wi-Fi 6. Bleu : Wi-Fi 5. Jaune : modes PHY plus anciens."
+    },
+    "tooltips": {
+        "wifi_state": "État radio Wi-Fi des clients : connecté, allumé sans réseau, partage, éteint ou inconnu.",
+        "wifi_networks": "SSID Wi-Fi et nombre de clients.",
+        "wifi_security": "Type de sécurité Wi-Fi et nombre de clients.",
+        "wifi_channels": "Canal Wi-Fi et nombre de clients.",
+        "wifi_bssids": "BSSID Wi-Fi et nombre de clients."
+    },
+    "band_widget": {
+        "title": "Bandes de fréquence Wi-Fi",
+        "tooltip": "Jaune : 2,4 GHz. Bleu : 5 GHz. Vert : 6 GHz."
+    },
+    "band": "Bande Wi-Fi",
+    "band_24ghz": "2,4 GHz",
+    "band_5ghz": "5 GHz",
+    "band_6ghz": "6 GHz",
+    "last_seen": "Vu pour la dernière fois"
 }
