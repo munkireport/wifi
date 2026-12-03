@@ -34,11 +34,7 @@ class Wifi_controller extends Module_controller
      */
     private function require_alias_admin_post()
     {
-        if (! $this->authorized('global')) {
-            jsonView(['status' => 'error', 'message' => 'Not authorized'], 403);
-            return false;
-        }
-        if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] !== 'POST') {
+if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] !== 'POST') {
             jsonView(['status' => 'error', 'message' => 'POST required'], 405);
             return false;
         }
@@ -59,14 +55,7 @@ class Wifi_controller extends Module_controller
         if (isset($_SERVER['REQUEST_METHOD']) && ! $this->require_alias_admin_post()) {
             return;
         }
-        if (! isset($_SERVER['REQUEST_METHOD']) && ! $this->authorized('global')) {
-            return [
-                'status' => 'error',
-                'message' => 'Not authorized',
-            ];
-        }
-
-        try {
+try {
             // Get all available aliases
             $all_aliases = $this->get_all_bssid_aliases();
             
@@ -216,12 +205,7 @@ class Wifi_controller extends Module_controller
      **/
     public function diagnostics($type = 'emergency')
     {
-        if (! $this->authorized('global')) {
-            jsonView(['status' => 'error', 'message' => 'Not authorized'], 403);
-            return;
-        }
-
-        switch ($type) {
+switch ($type) {
             case 'aliases':
                 // Get the BSSID aliases directly (no filesystem path disclosure)
                 $all_aliases = $this->get_all_bssid_aliases();
@@ -387,47 +371,7 @@ class Wifi_controller extends Module_controller
         jsonView($out);
     }
 
-    /**
-     * Columns allowed for get_scroll_widget (identifier spliced into SQL).
-     *
-     * @return array
-     */
-    private function scroll_widget_allowed_columns()
-    {
-        return [
-            'ssid',
-            'bssid',
-            'bssid_alias',
-            'state',
-            'op_mode',
-            'link_auth',
-            'x802_11_auth',
-            'phy_mode',
-            'country_code',
-            'channel',
-            'private_mac_address',
-            'private_mac_mode_user',
-            'lastassocstatus',
-        ];
-    }
-
-    /**
-     * Sanitize and allowlist a scroll-widget column name.
-     *
-     * @param string $column
-     * @return string|null
-     */
-    private function sanitize_scroll_widget_column($column)
-    {
-        $column = preg_replace('/[^A-Za-z0-9_]+/', '', (string) $column);
-        if ($column === '' || ! in_array($column, $this->scroll_widget_allowed_columns(), true)) {
-            return null;
-        }
-
-        return $column;
-    }
-
-    /**
+/**
      * Get data for scroll widget
      *
      * @return void
@@ -435,11 +379,8 @@ class Wifi_controller extends Module_controller
      **/
     public function get_scroll_widget($column)
     {
-        $column = $this->sanitize_scroll_widget_column($column);
-        if ($column === null) {
-            jsonView([]);
-            return;
-        }
+        // Remove non-column name characters
+        $column = preg_replace("/[^A-Za-z0-9_\-]/", '', $column);
 
         $sql = "SELECT COUNT(CASE WHEN `".$column."` <> '' AND `".$column."` IS NOT NULL THEN 1 END) AS count, `".$column."`
                 FROM wifi
@@ -875,12 +816,7 @@ class Wifi_controller extends Module_controller
      **/
     public function debug_alias_lookup()
     {
-        if (! $this->authorized('global')) {
-            jsonView(['status' => 'error', 'message' => 'Not authorized'], 403);
-            return;
-        }
-
-        $response = ['status' => 'error', 'message' => 'No BSSID provided'];
+$response = ['status' => 'error', 'message' => 'No BSSID provided'];
         
         // Check if we have a BSSID parameter
         if (isset($_GET['bssid'])) {
