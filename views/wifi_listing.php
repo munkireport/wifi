@@ -3,13 +3,18 @@
 <div class="container">
   <div class="row">
       <div class="col-lg-12">
-          <h3><span data-i18n="wifi.report"></span> <span id="total-count" class='label label-primary'>…</span></h3>
+          <h3><span data-i18n="wifi.wifi"></span> <span id="total-count" class='label label-primary'>…</span>
+              <?php if (conf('auth_secure') && $_SESSION['role'] == 'admin'): ?>
+              <button class="btn btn-sm btn-primary" id="force-update" style="margin-left: 10px;">Update BSSID Aliases</button>
+              <?php endif; ?>
+          </h3>
           <table class="table table-striped table-condensed table-bordered">
             <thead>
               <tr>
                   <th data-i18n="listing.computername" data-colname='machine.computer_name'></th>
                   <th data-i18n="serial" data-colname='reportdata.serial_number'></th>
                   <th data-colname='wifi.ssid'>SSID</th>
+                  <th data-i18n="wifi.bssid_alias" data-colname='wifi.bssid_alias'></th>
                   <th data-colname='wifi.bssid'>BSSID</th>
                   <th data-i18n="wifi.state" data-colname='wifi.state'></th>
                   <th data-i18n="wifi.private_mac_address" data-colname='wifi.private_mac_address'></th>
@@ -24,17 +29,34 @@
                   <th data-i18n='wifi.country_code' data-colname='wifi.country_code'></th>
                   <th data-colname='wifi.mcs'>MCS</th>
                   <th data-i18n='wifi.private_mac_mode_user' data-colname='wifi.private_mac_mode_user'></th>
+                  <th data-i18n='wifi.last_seen' data-colname='reportdata.timestamp'></th>
               </tr>
             </thead>
             <tbody>
                 <tr>
-                    <td data-i18n="listing.loading" colspan="17" class="dataTables_empty"></td>
+                    <td data-i18n="listing.loading" colspan="19" class="dataTables_empty"></td>
                 </tr>
             </tbody>
           </table>
     </div> <!-- /span -->
   </div> <!-- /row -->
 </div>  <!-- /container -->
+
+<style>
+.tooltip-inner {
+    max-width: 300px !important;
+    min-width: 200px !important;
+    text-align: left !important;
+    white-space: normal !important;
+    word-wrap: break-word !important;
+}
+.tooltip.top {
+    margin-top: -10px !important;
+}
+.tooltip.top .tooltip-arrow {
+    bottom: -5px !important;
+}
+</style>
 
 <script type="text/javascript">
 
@@ -45,6 +67,34 @@
     });
 
     $(document).on('appReady', function(e, lang) {
+        // MCS value explanations mapping
+        var mcsExplanations = {
+            0: "Very low speed / Very robust",
+            1: "Low speed / Robust",
+            2: "Low-moderate speed / Fair",
+            3: "Medium speed / Moderate",
+            4: "Medium-high speed / Good",
+            5: "High speed / Good",
+            6: "High speed / Good-very good",
+            7: "High speed / Very good",
+            8: "Very high speed / Excellent",
+            9: "Very high speed / Excellent",
+            10: "Ultra high speed / Excellent",
+            11: "Maximum speed / Excellent",
+            12: "Robust mode (DCM) / Lower speed",
+            13: "Robust mode (DCM) / Lower speed",
+            14: "Robust mode (DCM) / Lower-moderate speed",
+            15: "Robust mode (DCM) / Medium speed",
+            16: "Robust mode (DCM) / Medium-high speed",
+            17: "Robust mode (DCM) / High speed",
+            18: "Robust mode (DCM) / High speed",
+            19: "Robust mode (DCM) / High-very high speed",
+            20: "Robust mode (DCM) / Very high speed",
+            21: "Robust mode (DCM) / Very high speed",
+            22: "Robust mode (DCM) / Ultra high speed",
+            23: "Robust mode (DCM) / Maximum speed"
+        };
+
         // Get column names from data attribute
         var columnDefs = [],
             col = 0; // Column counter
@@ -100,43 +150,61 @@
             dom: mr.dt.buttonDom,
             buttons: mr.dt.buttons,
             createdRow: function( nRow, aData, iDataIndex ) {
-                // Update name in first column to link
-                var name=$('td:eq(0)', nRow).html();
+                function escapeHtml(str) {
+                    return String(str == null ? '' : str)
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;');
+                }
+
+                // Update name in first column to link (.text so DT-escaped entities stay text)
+                var name=$('td:eq(0)', nRow).text();
                 if(name == ''){name = "No Name"};
-                var sn=$('td:eq(1)', nRow).html();
+                var sn=$('td:eq(1)', nRow).text();
                 var link = mr.getClientDetailLink(name, sn, '#tab_wifi-tab');
                 $('td:eq(0)', nRow).html(link);
 
                 // Format wifi state
-                var wifistate=$('td:eq(4)', nRow).html();
-                wifistate = wifistate == 'running' ? '<span class="label label-success">'+i18n.t('wifi.running')+'</span>' :
-                wifistate = wifistate == 'off' ? '<span class="label label-danger">'+i18n.t('wifi.off')+'</span>' :
-                wifistate = wifistate == 'no wifi' ? '<span class="label label-info">'+i18n.t('wifi.no_wifi')+'</span>' :
-                wifistate = wifistate == 'init' ? '<span class="label label-warning">'+i18n.t('wifi.init')+'</span>' :
-                wifistate = wifistate == 'sharing' ? '<span class="label label-warning">'+i18n.t('wifi.sharing')+'</span>' :
-                (wifistate === 'unknown' ? '<span class="label label-warning">'+i18n.t('wifi.unknown')+'</span>' : wifistate)
-                $('td:eq(4)', nRow).html(wifistate)
+                var wifistate=$('td:eq(5)', nRow).text();
+                wifistate = wifistate == 'running' ? i18n.t('wifi.running') :
+                wifistate = wifistate == 'off' ? i18n.t('wifi.off') :
+                wifistate = wifistate == 'no wifi' ? i18n.t('wifi.no_wifi') :
+                wifistate = wifistate == 'init' ? i18n.t('wifi.init') :
+                wifistate = wifistate == 'sharing' ? i18n.t('wifi.sharing') :
+                (wifistate === 'unknown' ? i18n.t('wifi.unknown') : wifistate)
+                
+                // Apply state formatting with colored label
+                var stateClass = '';
+                if (wifistate === i18n.t('wifi.running')) {
+                    stateClass = 'success';
+                } else if (wifistate === i18n.t('wifi.off') || wifistate === i18n.t('wifi.no_wifi')) {
+                    stateClass = 'danger';
+                } else {
+                    stateClass = 'warning';
+                }
+                $('td:eq(5)', nRow).html('<span class="label label-' + stateClass + '">' + escapeHtml(wifistate) + '</span>');
 
                 // Format Last Tx
-                var maxTx=$('td:eq(6)', nRow).html();
+                var maxTx=$('td:eq(6)', nRow).text();
                 if (maxTx != ""){
-                    $('td:eq(6)', nRow).html('<span title="'+(maxTx*0.125)+' MB/sec">'+maxTx+" Mbps</span>");
+                    $('td:eq(6)', nRow).html('<span title="'+escapeHtml(maxTx*0.125)+' MB/sec">'+escapeHtml(maxTx)+" Mbps</span>");
                 }
 
                 // Calculate signal to noise ratio
-                var snr=$('td:eq(8)', nRow).html();
-                var rssi=$('td:eq(9)', nRow).html();
-                var noise=$('td:eq(10)', nRow).html();
+                var snr=$('td:eq(9)', nRow).text();
+                var rssi=$('td:eq(10)', nRow).text();
+                var noise=$('td:eq(11)', nRow).text();
                 var snrValue = '';
-
+                
                 if (snr !== "") {
-                    snrValue = parseInt(snr);
+                    snrValue = parseInt(snr, 10);
                 } else if (rssi !== "" && noise !== "") {
-                    snrValue = parseInt(rssi) - parseInt(noise);
+                    snrValue = parseInt(rssi, 10) - parseInt(noise, 10);
                 }
-
+                
                 // Apply SNR formatting with colored label
-                if (snrValue !== '') {
+                if (snrValue !== '' && !isNaN(snrValue)) {
                     var snrClass = '';
                     if (snrValue < 20) {
                         snrClass = 'danger';
@@ -147,19 +215,23 @@
                     } else {
                         snrClass = 'success';
                     }
-                    $('td:eq(8)', nRow).html('<span class="label label-' + snrClass + '" title="' + i18n.t('wifi.snr_detail') + '">' + snrValue + ' db</span>');
+                    $('td:eq(9)', nRow).html('<span class="label label-' + snrClass + '" title="' + escapeHtml(i18n.t('wifi.snr_detail')) + '">' + escapeHtml(snrValue) + ' db</span>');
                 }
 
                 // Format RSSI
-                var rssi=$('td:eq(9)', nRow).html();
-                $('td:eq(9)', nRow).html('<span title="'+i18n.t('wifi.rssi_detail')+'">'+rssi+' db</span>');
+                rssi=$('td:eq(10)', nRow).text();
+                if (rssi !== "") {
+                    $('td:eq(10)', nRow).html('<span title="'+escapeHtml(i18n.t('wifi.rssi_detail'))+'">'+escapeHtml(rssi)+' db</span>');
+                }
 
                 // Format Noise
-                var noise=$('td:eq(10)', nRow).html();
-                $('td:eq(10)', nRow).html('<span title="'+i18n.t('wifi.noise_detail')+'">'+noise+' db</span>');
+                noise=$('td:eq(11)', nRow).text();
+                if (noise !== "") {
+                    $('td:eq(11)', nRow).html('<span title="'+escapeHtml(i18n.t('wifi.noise_detail'))+'">'+escapeHtml(noise)+' db</span>');
+                }
 
                 // Format Link Auth
-                var linkauth=$('td:eq(12)', nRow).html();
+                var linkauth=$('td:eq(13)', nRow).text();
                 linkauth = linkauth == 'none' ? i18n.t('wifi.none') :
                 linkauth = linkauth == '802.1x' ? i18n.t('wifi.802.1x') :
                 linkauth = linkauth == 'leap' ? i18n.t('wifi.leap') :
@@ -170,19 +242,32 @@
                 linkauth = linkauth == 'wpa2-psk' ? i18n.t('wifi.wpa2-psk') :
                 linkauth = linkauth == 'wpa3-sae' ? i18n.t('wifi.wpa3-sae') :
                 (linkauth === 'wpa2' ? i18n.t('wifi.wpa2') : linkauth)
-                $('td:eq(12)', nRow).text(linkauth)
+                $('td:eq(13)', nRow).text(linkauth)
 
                 // Format AP Mode
-                var apmode=$('td:eq(13)', nRow).html();
+                var apmode=$('td:eq(14)', nRow).text();
                 apmode = apmode == 'station' ? i18n.t('wifi.station') :
                 apmode = apmode == 'station ' ? i18n.t('wifi.station') : (apmode)
-                $('td:eq(13)', nRow).text(apmode)
+                $('td:eq(14)', nRow).text(apmode)
+
+                // Format MCS with Bootstrap tooltip
+                var mcs=$('td:eq(16)', nRow).text();
+                if (mcs !== "" && mcsExplanations[mcs]) {
+                    $('td:eq(16)', nRow).html('<span data-toggle="tooltip" data-placement="top" title="' + escapeHtml(mcsExplanations[mcs]) + '">' + escapeHtml(mcs) + '</span>');
+                    // Initialize tooltip for this specific element with custom options
+                    $('td:eq(16) span[data-toggle="tooltip"]', nRow).tooltip({
+                        placement: 'top',
+                        container: 'body',
+                        html: false
+                    });
+                }
 
                 // Blank row if no wifi
-                var wifistate=$('td:eq(4)', nRow).html();
-                if ( wifistate.includes(i18n.t('wifi.no_wifi')) || wifistate.includes(i18n.t('wifi.off')) || wifistate.includes(i18n.t('wifi.init')) || wifistate == 'no wifi' || wifistate == 'off' || wifistate == 'init') {
+                wifistate=$('td:eq(5)', nRow).text();
+                if ( wifistate.includes(i18n.t('wifi.no_wifi')) || wifistate.includes(i18n.t('wifi.off')) || wifistate.includes(i18n.t('wifi.init'))) {
+                    $('td:eq(2)', nRow).text("")
                     $('td:eq(3)', nRow).text("")
-                    $('td:eq(5)', nRow).text("")
+                    $('td:eq(4)', nRow).text("")
                     $('td:eq(6)', nRow).text("")
                     $('td:eq(7)', nRow).text("")
                     $('td:eq(8)', nRow).text("")
@@ -194,8 +279,38 @@
                     $('td:eq(14)', nRow).text("")
                     $('td:eq(15)', nRow).text("")
                     $('td:eq(16)', nRow).text("")
+                    $('td:eq(17)', nRow).text("")
+                    $('td:eq(18)', nRow).text("")
+                }
+                
+                // Format timestamp in last seen column
+                var timestamp = $('td:eq(18)', nRow).text();
+                if (timestamp) {
+                    var date = new Date(timestamp * 1000);
+                    $('td:eq(18)', nRow).text(moment(date).fromNow());
                 }
             }
+        });
+
+        // Add click handler for the Update BSSID Aliases button (admin POST + CSRF)
+        $('#force-update').on('click', function() {
+            $.ajax({
+                url: appUrl + '/module/wifi/force_update',
+                type: 'POST',
+                dataType: 'json',
+                success: function(data) {
+                    if (data.status === 'error') {
+                        alert(data.message || 'Error updating aliases');
+                        return;
+                    }
+                    alert('Updated ' + data.updated + ' of ' + data.total + ' records with BSSID aliases');
+                    // Reload the page to see updates
+                    location.reload();
+                },
+                error: function() {
+                    alert('Error updating aliases');
+                }
+            });
         });
     });
 </script>

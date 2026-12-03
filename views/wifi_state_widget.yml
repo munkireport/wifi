@@ -5,6 +5,7 @@ i18n_title: wifi.state
 icon: fa-wifi
 listing_link: /show/listing/wifi/wifi
 i18n_empty_result: no-data
+i18n_tooltip: wifi.tooltips.wifi_state
 buttons:
   - label: unknown
     i18n_label: unknown

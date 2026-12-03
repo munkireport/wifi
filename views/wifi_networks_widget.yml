@@ -7,3 +7,4 @@ listing_link: /show/listing/wifi/wifi
 search_key: ssid
 badge: count
 i18n_empty_result: wifi.nonetworks
+i18n_tooltip: wifi.tooltips.wifi_networks

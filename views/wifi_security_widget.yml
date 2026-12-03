@@ -5,6 +5,7 @@ i18n_title: wifi.security_encryption
 icon: fa-lock
 listing_link: /show/listing/wifi/wifi
 i18n_empty_result: no-data
+i18n_tooltip: wifi.tooltips.wifi_security
 buttons:
   - label: none
     i18n_label: wifi.open

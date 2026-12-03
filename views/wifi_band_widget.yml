@@ -1,0 +1,24 @@
+type: button
+widget_id: wifi-band-widget
+api_url: /module/wifi/get_wifi_band
+i18n_title: wifi.band
+i18n_tooltip: wifi.band_widget.tooltip
+icon: fa-wifi
+listing_link: /show/listing/wifi/wifi
+i18n_empty_result: no-data
+buttons:
+  - label: 2.4GHz
+    i18n_label: wifi.band_24ghz
+    class: btn-warning
+    search_component: 2.4GHz
+    hide_when_zero: true
+  - label: 5GHz
+    i18n_label: wifi.band_5ghz
+    class: btn-info
+    search_component: 5GHz
+    hide_when_zero: true
+  - label: 6GHz
+    i18n_label: wifi.band_6ghz
+    class: btn-success
+    search_component: 6GHz
+    hide_when_zero: true
